@@ -1,0 +1,10 @@
+{
+  "backend": "tfidf",
+  "seuil": 0.16,
+  "recall_at_1": 0.9495,
+  "recall_at_3": 1.0,
+  "reponses_correctes": 0.8889,
+  "faux_refus": 0.0707,
+  "abstention_hors_sujet": 0.7561,
+  "questions": 140
+}

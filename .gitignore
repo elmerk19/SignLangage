@@ -1,0 +1,40 @@
+# --- SECRETS : ne jamais publier ---
+.secret_signlangage
+.env
+*.env
+!.env.example
+
+# --- Données personnelles et base locale ---
+signlangage.db
+historique.db
+*.db
+contributions_videos/
+
+# --- Dataset et gros fichiers (GitHub refuse > 100 Mo) ---
+WLASL/
+keypoints/
+*.npy
+*.mp4
+*.webm
+*.mov
+*.avi
+*.pt
+*.pth
+*.zip
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# --- Node / React ---
+node_modules/
+frontend/dist/
+
+# --- Éditeur et système ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,48 @@
+question,attendu,type
+"Est-ce que l'appli comprend la LSF ?",doc:a_propos_signlangage,doc
+"Mes vidéos restent-elles sur le serveur après l'analyse ?",doc:a_propos_signlangage,doc
+"Qu'est-ce qui est enregistré dans mon historique ?",doc:a_propos_signlangage,doc
+"Pourquoi l'application dit que le signe n'est pas reconnu ?",doc:a_propos_signlangage,doc
+"Le système peut-il traduire une phrase entière signée ?",doc:a_propos_signlangage,doc
+"Quelle langue des signes est utilisée dans le jeu de données ?",doc:a_propos_signlangage,doc
+"Quel jeu de données a servi à entraîner le modèle ?",doc:a_propos_signlangage,doc
+"Combien d'images sont analysées par vidéo ?",doc:a_propos_signlangage,doc
+"Qui valide un signe proposé par un utilisateur ?",doc:a_propos_signlangage,doc
+"Pourquoi un signe validé n'est-il pas reconnu tout de suite par le modèle ?",doc:a_propos_signlangage,doc
+"Peut-on se fier à une confiance de 95 % ?",doc:a_propos_signlangage,doc
+"Que faut-il faire pour adapter l'application au Maroc ?",doc:a_propos_signlangage,doc
+"Les traductions en arabe sont-elles vérifiées ?",doc:a_propos_signlangage,doc
+"Les vidéos sont-elles utilisées pour entraîner le modèle ?",doc:a_propos_signlangage,doc
+"Un même mot a-t-il le même signe dans tous les pays ?",doc:notions_langues_des_signes,doc
+"Le visage compte-t-il dans une langue des signes ?",doc:notions_langues_des_signes,doc
+"Quels éléments décrivent un signe ?",doc:notions_langues_des_signes,doc
+"Pourquoi le modèle se trompe-t-il sur une vidéo d'une autre personne ?",doc:notions_langues_des_signes,doc
+"Que veut dire gloss dans WLASL ?",doc:notions_langues_des_signes,doc
+"Un signe peut-il changer selon la région ?",doc:notions_langues_des_signes,doc
+"Quelle différence entre ASL et langue des signes marocaine ?",doc:notions_langues_des_signes,doc
+"Le signe de « accident » en langue des signes ?",fiche:accident,fiche
+"Définition du mot accident dans le dictionnaire",fiche:accident,fiche
+"Comment signer « rendez-vous » ?",fiche:appointment,fiche
+"Que veut dire appointment ?",fiche:appointment,fiche
+"Signe pour « se disputer »",fiche:argue,fiche
+"Comment dire « mauvais » en signes ?",fiche:bad,fiche
+"Montre-moi le signe de lit",fiche:bed,fiche
+"Comment signer « livre » ?",fiche:book,fiche
+"Le signe « chaise » existe-t-il dans le dictionnaire ?",fiche:chair,fiche
+"Quel est le signe de « chien » ?",fiche:dog,fiche
+"Comment dit-on « oui » en ASL ?",fiche:yes,fiche
+"Comment dit-on « non » en langue des signes américaine ?",fiche:no,fiche
+"Quelle est la catégorie du signe « accident » ?",fiche:accident,fiche
+"Donne la définition de « bed »",fiche:bed,fiche
+"Qui est le président du Maroc ?",ABSTENTION,hors_sujet
+"Comment fonctionne un réseau de neurones ?",ABSTENTION,hors_sujet
+"Quel est le meilleur club de foot du monde ?",ABSTENTION,hors_sujet
+"Donne-moi un conseil pour réviser mes examens",ABSTENTION,hors_sujet
+"Où apprendre l'anglais gratuitement ?",ABSTENTION,hors_sujet
+"Combien coûte un abonnement à SIGNLangage ?",ABSTENTION,hors_sujet
+"Comment installer Python sur Windows ?",ABSTENTION,hors_sujet
+"Qui a créé la langue des signes française ?",ABSTENTION,hors_sujet
+"Quel est le signe du mot « avion » ?",ABSTENTION,hors_sujet
+"Comment dit-on « téléphone » en langue des signes ?",ABSTENTION,hors_sujet
+"Le modèle reconnaît-il les 2000 mots de WLASL ?",doc:a_propos_signlangage,doc
+"Peut-on utiliser la webcam pour une conversation en direct ?",ABSTENTION,hors_sujet
