@@ -1,0 +1,41 @@
+Modèle : 30 mots, remplir=True.
+394 vidéos avec points clés, 30 mots retenus (>= 8 vidéos chacun).
+Répartition stratifiée par mot (70 % / 15 % / 15 %).
+Validation : 60 vidéos | Test connu : 60 | Inconnus : 500 vidéos (433 mots hors vocabulaire)
+
+=== Calibration (test connu) ===
+  température T = 0.91  (T > 1 : le modèle était trop sûr de lui ; T < 1 : pas assez)
+  accuracy : 0.517 (inchangée)
+  NLL : 1.576 -> 1.552
+  ECE : 0.114 -> 0.098   (plus petit = confiance plus honnête)
+  confiance moyenne : 0.486 -> 0.529   (accuracy réelle 0.517)
+
+=== Séparation connus / inconnus (AUROC : 0,5 = hasard, 1 = parfait) ===
+  probabilité maximale : 0.657 | marge : 0.637
+  confiance moyenne : connus 0.529 | inconnus 0.398
+
+=== Seuils (score = msp) ===
+ seuil  connus acceptés  inconnus rejetés  précision des acceptés
+  0.05            1.000             0.000                  0.5167
+  0.10            1.000             0.004                  0.5167
+  0.15            0.983             0.032                  0.5254
+  0.20            0.933             0.148                  0.5357
+  0.25            0.833             0.280                    0.58
+  0.30            0.783             0.392                  0.5745
+  0.35            0.750             0.492                     0.6
+  0.40            0.667             0.580                    0.65
+  0.45            0.567             0.652                  0.6765
+  0.50            0.467             0.724                  0.7143
+  0.55            0.417             0.766                    0.68
+  0.60            0.333             0.810                    0.75  <- choisi
+  0.65            0.317             0.868                  0.7368
+  0.70            0.267             0.914                  0.8125
+  0.75            0.233             0.948                  0.8571
+  0.80            0.200             0.964                  0.9167
+  0.85            0.133             0.978                     1.0
+  0.90            0.117             0.988                     1.0
+  0.95            0.033             0.996                     1.0
+
+Seuil choisi : 0.6 -> 33% des signes connus acceptés, 81% des inconnus rejetés.
+
+Fichiers écrits dans : WLASL\resultats_gru_30mots_remplir  (calibration.json, rejet_seuils.csv, calibration.png)

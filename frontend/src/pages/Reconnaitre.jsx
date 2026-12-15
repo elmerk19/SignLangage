@@ -4,23 +4,27 @@ import { useAuth } from "../auth.jsx";
 import { useCharge } from "../hooks.js";
 import ChoixVideo from "../components/ChoixVideo.jsx";
 import { Erreur, Statut, Pourcent, Mot } from "../components/Commun.jsx";
+import Icone from "../components/Icones.jsx";
 
 export function ResultatReconnaissance({ res }) {
   const [premier, ...reste] = res.predictions;
   return (
     <div className={"resultat resultat-" + res.statut} aria-live="polite">
-      <div className="ligne">
+      <div className="ligne resultat-tete">
         <Statut statut={res.statut} />
         <span className="petit muet">{res.duree_ms} ms</span>
       </div>
-      <p>{res.message}</p>
+      <p className="resultat-message">{res.message}</p>
 
       {res.traduction_affichable ? (
         <>
           <div className="grand-mot">
             <Mot s={premier} />
           </div>
-          <p className="petit">Confiance : <Pourcent valeur={premier.confiance} /></p>
+          <div className="jauge" role="img" aria-label={"Confiance " + Math.round(premier.confiance * 100) + " pour cent"}>
+            <div className="jauge-barre"><i style={{ width: Math.round(premier.confiance * 100) + "%" }} /></div>
+            <span className="num">{Math.round(premier.confiance * 100)} %</span>
+          </div>
           {reste.length > 0 && <Pistes titre="Autres possibilités" liste={res.pistes} />}
         </>
       ) : (
@@ -75,10 +79,18 @@ export default function Reconnaitre() {
   }
 
   return (
+    <>
+    <section className="hero">
+      <h1>Fais un signe, SIGNLangage te dit lequel</h1>
+      <p className="lead">Filme ou envoie un seul signe de la langue des signes américaine. Le modèle propose les mots les plus probables, et te prévient quand il hésite.</p>
+      <ol className="etapes" aria-label="Les trois étapes">
+        <li><Icone nom="camera" taille={18} /> Filme ou envoie</li>
+        <li><Icone nom="main" taille={18} /> Le modèle analyse</li>
+        <li><Icone nom="ok" taille={18} /> Tu vois le résultat</li>
+      </ol>
+    </section>
     <div className="grille-2">
       <section>
-        <h1>Reconnaître un signe</h1>
-        <p className="muet">Envoie ou filme un seul signe, court (2 à 4 secondes). Le modèle propose les mots les plus probables.</p>
         <ChoixVideo onFichier={envoyer} occupe={occupe} libelle="Reconnaître" />
         <Erreur erreur={erreur} />
         {res && <ResultatReconnaissance res={res} />}
@@ -118,5 +130,6 @@ export default function Reconnaitre() {
         </div>
       </aside>
     </div>
+    </>
   );
 }

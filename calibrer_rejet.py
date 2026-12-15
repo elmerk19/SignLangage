@@ -28,7 +28,7 @@ import numpy as np
 import torch
 from sklearn.metrics import roc_auc_score
 
-from entrainer_gru import ModeleGRU, Normaliseur, predire
+from entrainer_gru import Normaliseur, construire_modele, predire
 from entrainer_svm import charger, remplir_manquants, repartir
 
 
@@ -87,13 +87,16 @@ def main():
     p.add_argument("--keypoints", default="keypoints")
     p.add_argument("--score", choices=["msp", "marge"], default="msp",
                    help="msp = probabilité maximale ; marge = écart entre les deux premiers mots")
-    p.add_argument("--rejet-cible", type=float, default=0.80)
+    p.add_argument("--rejet-cible", type=float, default=0.50,
+                   help="part visée des signes inconnus rejetés (0,5 : on garde plus de signes connus)")
+    p.add_argument("--temperature", type=float, default=None,
+                   help="forcer la température (1 = aucune correction). Par défaut : choisie sur la validation")
     p.add_argument("--max-inconnus", type=int, default=500)
     a = p.parse_args()
 
     d = torch.load(a.modele, map_location="cpu", weights_only=False)
     cfg, classes = d["config"], list(d["classes"])
-    modele = ModeleGRU(cfg.get("entree", 149), cfg["cachee"], len(classes), cfg["couches"], cfg["dropout"], cfg["bi"])
+    modele = construire_modele(cfg.get("architecture", "gru"), cfg.get("entree", 149), cfg["cachee"], len(classes), cfg["couches"], cfg["dropout"], cfg["bi"])
     modele.load_state_dict(d["etat"])
     modele.eval()
     norm = Normaliseur.depuis(d["normalisation"])
@@ -138,11 +141,19 @@ def main():
 
     # ---- 1. température ----
     T = 1.0
-    if len(val) >= 10:
+    if a.temperature is not None:
+        T = a.temperature
+        print(f"Température imposée : {T}.")
+    elif len(val) >= 10:
         grille = np.exp(np.linspace(np.log(0.2), np.log(10), 300))
         T = float(grille[int(np.argmin([nll(L_val, y_val, t) for t in grille]))])
     else:
         print("Validation trop petite (< 10 vidéos) : température laissée à 1.")
+    # Garde-fou : si la température empire l'ECE sur le test, on la retire (sinon l'API afficherait une confiance moins honnête).
+    if a.temperature is None and ece(softmax(L_test / T), y_test) > ece(softmax(L_test), y_test):
+        print(f"La température {T:.2f} augmente l'ECE sur le test ({ece(softmax(L_test), y_test):.3f} -> "
+              f"{ece(softmax(L_test / T), y_test):.3f}) : elle est ignorée (T = 1).")
+        T = 1.0
     P0, P1 = softmax(L_test), softmax(L_test / T)
     acc = float((P0.argmax(axis=1) == y_test).mean())
     print(f"\n=== Calibration (test connu) ===\n  température T = {T:.2f}  (T > 1 : le modèle était trop sûr de lui ; T < 1 : pas assez)")

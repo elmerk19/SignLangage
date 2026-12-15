@@ -15,16 +15,16 @@ python -m pip install -r requirements.txt
 python telecharger_wlasl.py --tout                           # vidéos + WLASL/labels.csv
 python extraire_keypoints.py                                  # points clés MediaPipe -> WLASL/keypoints
 python entrainer_svm.py --mots 30 --min-videos 8 --remplir    # référence (SVM)
-python entrainer_gru.py --mots 30 --min-videos 8 --remplir    # modèle principal -> modele_gru.pt
+python entrainer_gru.py --mots 30 --min-videos 8 --remplir --architecture cnn1d    # modèle final -> modele_gru.pt
 python comparer_modeles.py --mots 30 --min-videos 8 --remplir --repetitions 3   # tableau comparatif
-python calibrer_rejet.py --modele WLASL\resultats_gru_30mots_remplir\modele_gru.pt --mots 30 --min-videos 8
+python calibrer_rejet.py --modele WLASL\resultats_gru_30mots_remplir_cnn1d\modele_gru.pt --mots 30 --min-videos 8
 ```
 Courbe selon la taille du vocabulaire : `python comparer_modeles.py --remplir --courbe 30:8,100:6,300:4 --modeles svm,gru`
 
 ## 2. Dictionnaire, fiches et assistant
 ```
-python creer_dictionnaire.py --modele WLASL\resultats_gru_30mots_remplir\modele_gru.pt   # traductions à relire
-python creer_fiches.py --modele WLASL\resultats_gru_30mots_remplir\modele_gru.pt         # fiches.csv
+python creer_dictionnaire.py --modele WLASL\resultats_gru_30mots_remplir_cnn1d\modele_gru.pt   # traductions à relire
+python creer_fiches.py --modele WLASL\resultats_gru_30mots_remplir_cnn1d\modele_gru.pt         # fiches.csv
 python evaluer_rag.py                                                                    # fixe le seuil d'abstention
 ```
 Ajoute tes propres documents (`.md`, `.txt`, `.pdf`) dans `docs/` : l'assistant les utilise et cite ses sources.

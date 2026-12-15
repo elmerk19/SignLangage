@@ -76,6 +76,49 @@ class ModeleGRU(nn.Module):
         return self.sortie(self.drop(resume))
 
 
+class ModeleCNN1D(nn.Module):
+    """3 convolutions sur le temps, puis moyenne et maximum sur tout le mouvement."""
+
+    def __init__(self, entree, cachee, nb_classes, dropout=0.3):
+        super().__init__()
+        self.conv = nn.Sequential(
+            nn.Conv1d(entree, cachee, 5, padding=2), nn.BatchNorm1d(cachee), nn.ReLU(),
+            nn.Conv1d(cachee, cachee, 5, padding=2), nn.BatchNorm1d(cachee), nn.ReLU(),
+            nn.Conv1d(cachee, cachee, 3, padding=1), nn.BatchNorm1d(cachee), nn.ReLU())
+        self.drop = nn.Dropout(dropout)
+        self.sortie = nn.Linear(2 * cachee, nb_classes)
+
+    def forward(self, x):
+        h = self.conv(x.transpose(1, 2))  # (batch, cachée, temps)
+        return self.sortie(self.drop(torch.cat([h.mean(dim=2), h.amax(dim=2)], dim=1)))
+
+
+class ModeleTransformer(nn.Module):
+    """Transformer léger : 2 couches d'attention sur les 32 images, avec position apprise."""
+
+    def __init__(self, entree, d, nb_classes, dropout=0.3, couches=2, tetes=4, longueur=64):
+        super().__init__()
+        self.proj = nn.Linear(entree, d)
+        self.pos = nn.Parameter(torch.randn(1, longueur, d) * 0.02)
+        couche = nn.TransformerEncoderLayer(d, tetes, dim_feedforward=2 * d, dropout=dropout, batch_first=True)
+        self.enc = nn.TransformerEncoder(couche, couches, enable_nested_tensor=False)
+        self.drop = nn.Dropout(dropout)
+        self.sortie = nn.Linear(2 * d, nb_classes)
+
+    def forward(self, x):
+        h = self.enc(self.proj(x) + self.pos[:, :x.shape[1]])
+        return self.sortie(self.drop(torch.cat([h.mean(dim=1), h.max(dim=1).values], dim=1)))
+
+
+def construire_modele(architecture, entree, cachee, nb_classes, couches=1, dropout=0.3, bi=False):
+    """Crée le réseau demandé : gru, cnn1d ou transformer (utilisé par l'entraînement, la calibration et l'API)."""
+    if architecture == "cnn1d":
+        return ModeleCNN1D(entree, cachee, nb_classes, dropout)
+    if architecture == "transformer":
+        return ModeleTransformer(entree, cachee, nb_classes, dropout)
+    return ModeleGRU(entree, cachee, nb_classes, couches, dropout, bi)
+
+
 def augmenter(seq: np.ndarray, rng: np.random.Generator, bruit=0.02, echelle=0.1) -> np.ndarray:
     """Déformation du temps (on garde 70 à 100 % de la séquence, puis on la ré-étire),
     changement d'échelle et petit bruit. Les 2 indicateurs de présence ne sont pas touchés."""
@@ -121,7 +164,7 @@ def entrainer(Xtr, ytr, Xva, yva, nb_classes, a, graine, verbeux=True, fabrique=
     if fabrique is not None:
         modele = fabrique(Xtr.shape[2], nb_classes)
     else:
-        modele = ModeleGRU(Xtr.shape[2], a.cachee, nb_classes, a.couches, a.dropout, a.bi)
+        modele = construire_modele(getattr(a, "architecture", "gru"), Xtr.shape[2], a.cachee, nb_classes, a.couches, a.dropout, a.bi)
     opt = torch.optim.Adam(modele.parameters(), lr=a.lr, weight_decay=1e-4)
     perte = nn.CrossEntropyLoss(label_smoothing=0.1)
     perte_val = nn.CrossEntropyLoss()
@@ -200,6 +243,8 @@ def main():
     p.add_argument("--dropout", type=float, default=0.3)
     p.add_argument("--lr", type=float, default=3e-3)
     p.add_argument("--bi", action="store_true", help="GRU bidirectionnel")
+    p.add_argument("--architecture", choices=["gru", "cnn1d", "transformer"], default="gru",
+                   help="réseau à entraîner (cnn1d = meilleur sur nos comparaisons)")
     p.add_argument("--sans-aug", action="store_true", help="désactiver l'augmentation de données")
     a = p.parse_args()
 
@@ -220,6 +265,7 @@ def main():
     suffixe += "_remplir" if a.remplir else ""
     suffixe += "_sansaug" if a.sans_aug else ""
     suffixe += "_bi" if a.bi else ""
+    suffixe += "" if a.architecture == "gru" else "_" + a.architecture
 
     # ---------------- validation croisée ----------------
     if a.cv:
@@ -264,7 +310,7 @@ def main():
         print("Aucune vidéo de test : vérifie la répartition.")
         return
 
-    print("Entraînement du GRU (CPU) ...")
+    print(f"Entraînement du modèle {a.architecture} (CPU) ...")
     t0 = time.time()
     modele, norm, hist = entrainer(X[train], y_idx[train], X[val], y_idx[val], len(classes), a, a.graine)
     duree = time.time() - t0
@@ -294,7 +340,7 @@ def main():
     (sortie / "metrics.json").write_text(json.dumps(resultats, indent=2, ensure_ascii=False), encoding="utf-8")
     torch.save({"etat": modele.state_dict(), "classes": classes,
                 "normalisation": {"lo": norm.lo, "hi": norm.hi, "mu": norm.mu, "sd": norm.sd},
-                "config": {"cachee": a.cachee, "couches": a.couches, "dropout": a.dropout, "bi": a.bi,
+                "config": {"architecture": a.architecture, "cachee": a.cachee, "couches": a.couches, "dropout": a.dropout, "bi": a.bi,
                            "remplir": a.remplir, "images": X.shape[1], "entree": X.shape[2]}},
                sortie / "modele_gru.pt")
 

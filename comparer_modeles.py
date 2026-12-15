@@ -34,7 +34,7 @@ import torch
 from sklearn.ensemble import RandomForestClassifier
 from torch import nn
 
-from entrainer_gru import ModeleGRU, entrainer, metriques, predire
+from entrainer_gru import ModeleCNN1D, ModeleGRU, ModeleTransformer, entrainer, metriques, predire
 from entrainer_svm import caracteristiques, charger, creer_modele, remplir_manquants, repartir
 
 TOUS = ["svm", "rf", "xgboost", "gru", "cnn1d", "transformer"]
@@ -44,40 +44,6 @@ PAR_DEFAUT = ["svm", "rf", "gru", "cnn1d", "transformer"]
 # ----------------------------------------------------------------------------
 # Deux modèles neuronaux de plus (même entrée que le GRU : séquences 32 x 149)
 # ----------------------------------------------------------------------------
-class ModeleCNN1D(nn.Module):
-    """3 convolutions sur le temps, puis moyenne et maximum sur tout le mouvement."""
-
-    def __init__(self, entree, cachee, nb_classes, dropout=0.3):
-        super().__init__()
-        self.conv = nn.Sequential(
-            nn.Conv1d(entree, cachee, 5, padding=2), nn.BatchNorm1d(cachee), nn.ReLU(),
-            nn.Conv1d(cachee, cachee, 5, padding=2), nn.BatchNorm1d(cachee), nn.ReLU(),
-            nn.Conv1d(cachee, cachee, 3, padding=1), nn.BatchNorm1d(cachee), nn.ReLU())
-        self.drop = nn.Dropout(dropout)
-        self.sortie = nn.Linear(2 * cachee, nb_classes)
-
-    def forward(self, x):
-        h = self.conv(x.transpose(1, 2))  # (batch, cachée, temps)
-        return self.sortie(self.drop(torch.cat([h.mean(dim=2), h.amax(dim=2)], dim=1)))
-
-
-class ModeleTransformer(nn.Module):
-    """Transformer léger : 2 couches d'attention sur les 32 images, avec position apprise."""
-
-    def __init__(self, entree, d, nb_classes, dropout=0.3, couches=2, tetes=4, longueur=64):
-        super().__init__()
-        self.proj = nn.Linear(entree, d)
-        self.pos = nn.Parameter(torch.randn(1, longueur, d) * 0.02)
-        couche = nn.TransformerEncoderLayer(d, tetes, dim_feedforward=2 * d, dropout=dropout, batch_first=True)
-        self.enc = nn.TransformerEncoder(couche, couches, enable_nested_tensor=False)
-        self.drop = nn.Dropout(dropout)
-        self.sortie = nn.Linear(2 * d, nb_classes)
-
-    def forward(self, x):
-        h = self.enc(self.proj(x) + self.pos[:, :x.shape[1]])
-        return self.sortie(self.drop(torch.cat([h.mean(dim=1), h.max(dim=1).values], dim=1)))
-
-
 # ----------------------------------------------------------------------------
 # Outils
 # ----------------------------------------------------------------------------

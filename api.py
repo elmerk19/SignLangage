@@ -7,7 +7,7 @@ Lancement    : python -m uvicorn api:app --reload --port 8000
 Premier admin: python creer_admin.py
 
 Réglages (variables d'environnement SIGNLANGAGE_<NOM> ; les anciens SIGNLETTER_<NOM> fonctionnent encore) :
-    MODELE   modele_gru.pt        (défaut : WLASL/resultats_gru_30mots_remplir/modele_gru.pt)
+    MODELE   modele_gru.pt        (défaut : WLASL/resultats_gru_30mots_remplir_cnn1d/modele_gru.pt)
     DICT     dictionnaire.csv     (défaut : dictionnaire.csv)
     FICHES   fiches.csv           (défaut : fiches.csv ; voir creer_fiches.py)
     WLASL    dossier du dataset   (défaut : WLASL ; vidéos de référence et points clés du coach)
@@ -47,7 +47,7 @@ async def demarrage(app):
     from coach import Coach
     from reconnaissance import Reconnaisseur
 
-    chemin_modele = reglage("MODELE", "WLASL/resultats_gru_30mots_remplir/modele_gru.pt")
+    chemin_modele = reglage("MODELE", "WLASL/resultats_gru_30mots_remplir_cnn1d/modele_gru.pt")
     if not Path(chemin_modele).exists():
         raise RuntimeError(f"Modèle introuvable : {chemin_modele}. Entraîne-le avec entrainer_gru.py "
                            "ou règle SIGNLANGAGE_MODELE.")

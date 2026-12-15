@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import Icone from "./Icones.jsx";
 
 // Permet d'envoyer une vidéo : par fichier ou par un court clip webcam.
 export default function ChoixVideo({ onFichier, occupe, duree = 3, libelle = "Envoyer" }) {
@@ -14,15 +15,17 @@ export default function ChoixVideo({ onFichier, occupe, duree = 3, libelle = "En
   }, [fichier]);
 
   return (
-    <div className="bloc">
-      <div className="onglets" role="tablist">
-        <button role="tab" aria-selected={mode === "fichier"} className={mode === "fichier" ? "actif" : ""} onClick={() => setMode("fichier")}>Fichier</button>
-        <button role="tab" aria-selected={mode === "webcam"} className={mode === "webcam" ? "actif" : ""} onClick={() => setMode("webcam")}>Webcam</button>
+    <div className="scene">
+      <div className="segments" role="tablist" aria-label="Source de la vidéo">
+        <button role="tab" aria-selected={mode === "fichier"} className={mode === "fichier" ? "actif" : ""} onClick={() => setMode("fichier")}><Icone nom="envoyer" taille={18} /> Fichier</button>
+        <button role="tab" aria-selected={mode === "webcam"} className={mode === "webcam" ? "actif" : ""} onClick={() => setMode("webcam")}><Icone nom="camera" taille={18} /> Webcam</button>
       </div>
 
       {mode === "fichier" ? (
-        <label className="champ">
-          <span>Vidéo courte (mp4, mov, webm, avi — 50 Mo max)</span>
+        <label className="depot">
+          <Icone nom="envoyer" taille={30} />
+          <strong>{fichier ? fichier.name : "Choisis une vidéo"}</strong>
+          <span className="petit muet">mp4, mov, webm ou avi, 50 Mo maximum</span>
           <input type="file" accept="video/*" onChange={(e) => setFichier(e.target.files[0] || null)} />
         </label>
       ) : (
@@ -31,10 +34,10 @@ export default function ChoixVideo({ onFichier, occupe, duree = 3, libelle = "En
 
       {apercu && <video className="video" src={apercu} controls playsInline muted />}
 
-      <button className="btn" disabled={!fichier || occupe} onClick={() => onFichier(fichier)}>
+      <button className="btn btn-grand" disabled={!fichier || occupe} onClick={() => onFichier(fichier)}>
         {occupe ? "Analyse en cours…" : libelle}
       </button>
-      <p className="petit muet">La vidéo est envoyée au serveur pour l'analyse, puis supprimée juste après. Seuls le mot proposé, la confiance et la date sont gardés.</p>
+      <p className="petit muet note-vie-privee">La vidéo est envoyée au serveur pour l'analyse, puis supprimée juste après. Seuls le mot proposé, la confiance et la date sont gardés.</p>
     </div>
   );
 }
@@ -120,7 +123,7 @@ function Webcam({ duree, onClip }) {
       )}
       {etat === "pret" && <button className="btn btn-sec" onClick={lancer}>Filmer ({duree} s)</button>}
       {etat === "compte" && <p className="gros" role="status">Prépare-toi… {reste}</p>}
-      {etat === "enregistre" && <p className="gros rouge" role="status">● Enregistrement… {reste}</p>}
+      {etat === "enregistre" && <p className="gros rouge enreg" role="status"><i className="point-enreg" /> Enregistrement… {reste}</p>}
       <p className="petit muet">Place tes mains bien visibles, avec une bonne lumière.</p>
     </div>
   );

@@ -1,0 +1,54 @@
+594 passages indexés (587 fiches), recherche : TF-IDF (mots + caractères), sans téléchargement
+1799 questions générées et enregistrées dans questions_rag.csv
+47 questions écrites à la main ajoutées (questions_rag_manuelles.csv)
+
+Questions avec réponse : 1805 | hors sujet : 41
+recall@1 = 0.943 | recall@3 = 0.986
+   fiche : recall@1 = 0.951 (1761 questions)
+   doc   : recall@1 = 0.875 (8 questions)
+   manuelle_fiche: recall@1 = 0.857 (14 questions)
+   manuelle_doc: recall@1 = 0.409 (22 questions)
+
+ seuil  réponses correctes  faux refus   abstention hors sujet
+  0.00               0.944       0.000                   0.000
+  0.04               0.944       0.000                   0.024
+  0.08               0.944       0.002                   0.244
+  0.12               0.942       0.007                   0.390
+  0.16               0.942       0.013                   0.463
+  0.20               0.937       0.022                   0.488
+  0.24               0.869       0.092                   0.658  <- choisi
+  0.28               0.725       0.248                   0.780
+  0.32               0.514       0.473                   0.854
+  0.36               0.326       0.663                   0.927
+  0.40               0.190       0.802                   0.976
+  0.44               0.109       0.886                   1.000
+  0.48               0.063       0.935                   1.000
+  0.52               0.035       0.963                   1.000
+  0.56               0.015       0.985                   1.000
+  0.60               0.007       0.993                   1.000
+  0.64               0.003       0.997                   1.000
+  0.68               0.003       0.997                   1.000
+  0.72               0.001       0.999                   1.000
+  0.76               0.000       1.000                   1.000
+
+Seuil choisi : 0.24 -> 87% de réponses correctes, 9% de faux refus, 66% des questions hors sujet refusées.
+Exemples de questions dont la bonne fiche n'est pas dans le top 3 :
+   - Comment dit-on « quoi » en langue des signes ?  (attendu : fiche:what, trouvé : ['doc:notions_langues_des_signes#1', 'doc:a_propos_signlangage#2', 'fiche:language'])
+   - Comment dit-on « qui » en langue des signes ?  (attendu : fiche:who, trouvé : ['doc:a_propos_signlangage#2', 'doc:notions_langues_des_signes#1', 'fiche:language'])
+   - كيف أقول أ بلغة الإشارة؟  (attendu : fiche:a, trouvé : ['fiche:asl', 'fiche:agenda', 'fiche:belief'])
+   - Quelle est la traduction de « a » en arabe ?  (attendu : fiche:a, trouvé : ['doc:notions_langues_des_signes#1', 'doc:a_propos_signlangage#4', 'fiche:also'])
+   - How do you sign « a » ?  (attendu : fiche:a, trouvé : ['fiche:thank you', 'fiche:design', 'fiche:borrow'])
+   - Comment dit-on « et » en langue des signes ?  (attendu : fiche:and, trouvé : ['doc:notions_langues_des_signes#1', 'doc:a_propos_signlangage#2', 'fiche:language'])
+   - Comment dit-on « b » en langue des signes ?  (attendu : fiche:b, trouvé : ['doc:notions_langues_des_signes#1', 'doc:a_propos_signlangage#2', 'fiche:language'])
+   - كيف أقول ب بلغة الإشارة؟  (attendu : fiche:b, trouvé : ['fiche:asl', 'fiche:agenda', 'fiche:belief'])
+Questions hors sujet qui recevraient quand même une réponse :
+   - Quelle est la capitale de la France ?  (score 0.32, fiche proche : fiche:chicago)
+   - Quel temps fera-t-il demain à Casablanca ?  (score 0.39, fiche proche : fiche:before)
+   - Quel est le prix du pétrole aujourd'hui ?  (score 0.26, fiche proche : fiche:cost)
+   - Où acheter un billet de train ?  (score 0.40, fiche proche : fiche:buy)
+   - Quelle est la meilleure marque de téléphone ?  (score 0.25, fiche proche : fiche:apostrophe)
+   - Comment devenir millionnaire ?  (score 0.33, fiche proche : fiche:become)
+   - Peux-tu m'expliquer le théorème de Pythagore ?  (score 0.34, fiche proche : fiche:describe)
+   - Comment fonctionne un réseau de neurones ?  (score 0.30, fiche proche : fiche:breakdown)
+
+Fichiers écrits : rag_seuil.json, rag_evaluation.csv, rag_evaluation.png, questions_rag.csv

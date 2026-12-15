@@ -1,0 +1,37 @@
+1120 vidéos avec points clés, 100 mots retenus (>= 6 vidéos chacun).
+Répartition stratifiée par mot (70 % / 15 % / 15 %).
+
+--- Répétition 1/2 (graine 0) : train 720, val 200, test 200, 100 mots ---
+* svm ...
+    accuracy 0.290 | macro-F1 0.257 | top-3 0.410 | 0.7 s | 1.811 ms/prédiction
+* rf ...
+    accuracy 0.310 | macro-F1 0.270 | top-3 0.535 | 7.7 s | 1.152 ms/prédiction
+* gru ...
+    accuracy 0.320 | macro-F1 0.277 | top-3 0.540 | 171.8 s | 0.158 ms/prédiction
+* cnn1d ...
+    accuracy 0.445 | macro-F1 0.395 | top-3 0.715 | 159.9 s | 0.23 ms/prédiction
+* transformer ...
+    accuracy 0.395 | macro-F1 0.323 | top-3 0.630 | 157.4 s | 0.192 ms/prédiction
+Répartition stratifiée par mot (70 % / 15 % / 15 %).
+
+--- Répétition 2/2 (graine 1) : train 720, val 200, test 200, 100 mots ---
+* svm ...
+    accuracy 0.310 | macro-F1 0.289 | top-3 0.460 | 0.5 s | 2.115 ms/prédiction
+* rf ...
+    accuracy 0.335 | macro-F1 0.290 | top-3 0.545 | 7.8 s | 1.17 ms/prédiction
+* gru ...
+    accuracy 0.350 | macro-F1 0.316 | top-3 0.535 | 161.3 s | 0.157 ms/prédiction
+* cnn1d ...
+    accuracy 0.470 | macro-F1 0.438 | top-3 0.710 | 117.5 s | 0.145 ms/prédiction
+* transformer ...
+    accuracy 0.455 | macro-F1 0.400 | top-3 0.655 | 318.5 s | 0.384 ms/prédiction
+
+=== Comparaison (100 mots, hasard = 0.010, 2 répétition(s)) ===
+modèle         accuracy  macro-F1   top-3  ms/préd.  train (s)
+cnn1d             0.458     0.417   0.713      0.19      138.7 ± 0.013
+transformer       0.425     0.361   0.642      0.29      237.9 ± 0.030
+gru               0.335     0.296   0.537      0.16      166.6 ± 0.015
+rf                0.323     0.280   0.540      1.16        7.8 ± 0.013
+svm               0.300     0.273   0.435      1.96        0.6 ± 0.010
+
+Fichiers enregistrés dans : WLASL\resultats_comparaison_100mots_remplir

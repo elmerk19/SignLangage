@@ -1,0 +1,50 @@
+394 vidéos avec points clés, 30 mots retenus (>= 8 vidéos chacun).
+Répartition stratifiée par mot (70 % / 15 % / 15 %).
+
+--- Répétition 1/3 (graine 0) : train 274, val 60, test 60, 30 mots ---
+* svm ...
+    accuracy 0.450 | macro-F1 0.406 | top-3 0.600 | 0.2 s | 0.851 ms/prédiction
+* rf ...
+    accuracy 0.583 | macro-F1 0.538 | top-3 0.800 | 1.1 s | 1.459 ms/prédiction
+* gru ...
+    accuracy 0.517 | macro-F1 0.483 | top-3 0.767 | 100.5 s | 0.235 ms/prédiction
+* cnn1d ...
+    accuracy 0.600 | macro-F1 0.541 | top-3 0.850 | 35.9 s | 0.205 ms/prédiction
+* transformer ...
+    accuracy 0.650 | macro-F1 0.596 | top-3 0.833 | 92.3 s | 0.225 ms/prédiction
+Répartition stratifiée par mot (70 % / 15 % / 15 %).
+
+--- Répétition 2/3 (graine 1) : train 274, val 60, test 60, 30 mots ---
+* svm ...
+    accuracy 0.433 | macro-F1 0.401 | top-3 0.633 | 0.1 s | 0.711 ms/prédiction
+* rf ...
+    accuracy 0.567 | macro-F1 0.549 | top-3 0.717 | 1.0 s | 1.84 ms/prédiction
+* gru ...
+    accuracy 0.550 | macro-F1 0.498 | top-3 0.733 | 123.9 s | 0.189 ms/prédiction
+* cnn1d ...
+    accuracy 0.617 | macro-F1 0.590 | top-3 0.767 | 43.3 s | 0.201 ms/prédiction
+* transformer ...
+    accuracy 0.517 | macro-F1 0.494 | top-3 0.733 | 53.7 s | 0.207 ms/prédiction
+Répartition stratifiée par mot (70 % / 15 % / 15 %).
+
+--- Répétition 3/3 (graine 2) : train 274, val 60, test 60, 30 mots ---
+* svm ...
+    accuracy 0.433 | macro-F1 0.400 | top-3 0.567 | 0.1 s | 0.772 ms/prédiction
+* rf ...
+    accuracy 0.483 | macro-F1 0.441 | top-3 0.700 | 1.0 s | 2.057 ms/prédiction
+* gru ...
+    accuracy 0.467 | macro-F1 0.430 | top-3 0.700 | 87.7 s | 0.265 ms/prédiction
+* cnn1d ...
+    accuracy 0.533 | macro-F1 0.503 | top-3 0.767 | 60.3 s | 0.338 ms/prédiction
+* transformer ...
+    accuracy 0.433 | macro-F1 0.397 | top-3 0.650 | 93.1 s | 0.22 ms/prédiction
+
+=== Comparaison (30 mots, hasard = 0.033, 3 répétition(s)) ===
+modèle         accuracy  macro-F1   top-3  ms/préd.  train (s)
+cnn1d             0.583     0.545   0.794      0.25       46.5 ± 0.036
+rf                0.544     0.509   0.739      1.78        1.0 ± 0.044
+transformer       0.533     0.496   0.739      0.22       79.7 ± 0.089
+gru               0.511     0.470   0.733      0.23      104.0 ± 0.034
+svm               0.439     0.402   0.600      0.78        0.1 ± 0.008
+
+Fichiers enregistrés dans : WLASL\resultats_comparaison_30mots_remplir

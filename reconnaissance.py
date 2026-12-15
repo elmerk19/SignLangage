@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from entrainer_gru import ModeleGRU, Normaliseur, predire
+from entrainer_gru import Normaliseur, construire_modele, predire
 from entrainer_svm import remplir_manquants
 from extraire_keypoints import assurer_modeles, creer_detecteur, traiter_video
 
@@ -37,8 +37,8 @@ class Reconnaisseur:
         d = torch.load(chemin_modele, map_location="cpu", weights_only=False)
         cfg = d["config"]
         self.classes = d["classes"]
-        self.modele = ModeleGRU(cfg.get("entree", 149), cfg["cachee"], len(self.classes),
-                                cfg["couches"], cfg["dropout"], cfg["bi"])
+        self.modele = construire_modele(cfg.get("architecture", "gru"), cfg.get("entree", 149), cfg["cachee"],
+                                        len(self.classes), cfg["couches"], cfg["dropout"], cfg["bi"])
         self.modele.load_state_dict(d["etat"])
         self.modele.eval()
         self.norm = Normaliseur.depuis(d["normalisation"])

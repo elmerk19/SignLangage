@@ -7,6 +7,7 @@ import Assistant from "./pages/Assistant.jsx";
 import Contributions from "./pages/Contributions.jsx";
 import Admin from "./pages/Admin.jsx";
 import Connexion from "./pages/Connexion.jsx";
+import Icone from "./components/Icones.jsx";
 
 function Protege({ role, children }) {
   const { utilisateur, pret, estEnseignant, estAdmin } = useAuth();
@@ -23,22 +24,26 @@ export default function App() {
   const lien = ({ isActive }) => (isActive ? "actif" : "");
   return (
     <>
+      <a className="saut" href="#contenu">Aller au contenu</a>
       <header className="entete">
         <div className="conteneur entete-in">
-          <NavLink to="/" className="logo">SIGN<span>Langage</span></NavLink>
+          <NavLink to="/" className="logo" aria-label="SIGNLangage, accueil">
+            <span className="logo-marque"><Icone nom="main" taille={20} /></span>
+            <span>SIGN<b>Langage</b></span>
+          </NavLink>
           <nav aria-label="Navigation principale" className="menu">
-            <NavLink to="/" end className={lien}>Reconnaître</NavLink>
-            <NavLink to="/dictionnaire" className={lien}>Dictionnaire</NavLink>
-            <NavLink to="/apprendre" className={lien}>Apprendre</NavLink>
-            <NavLink to="/assistant" className={lien}>Assistant</NavLink>
-            <NavLink to="/contributions" className={lien}>Contributions</NavLink>
-            {estAdmin && <NavLink to="/admin" className={lien}>Admin</NavLink>}
+            <NavLink to="/" end className={lien}><Icone nom="camera" /><span>Reconnaître</span></NavLink>
+            <NavLink to="/dictionnaire" className={lien}><Icone nom="livre" /><span>Dictionnaire</span></NavLink>
+            <NavLink to="/apprendre" className={lien}><Icone nom="cap" /><span>Apprendre</span></NavLink>
+            <NavLink to="/assistant" className={lien}><Icone nom="bulle" /><span>Assistant</span></NavLink>
+            <NavLink to="/contributions" className={lien}><Icone nom="equipe" /><span>Contribuer</span></NavLink>
+            {estAdmin && <NavLink to="/admin" className={lien}><Icone nom="bouclier" /><span>Admin</span></NavLink>}
           </nav>
           <div className="compte">
             {utilisateur ? (
               <>
-                <span className="petit">{utilisateur.pseudo} · {utilisateur.role}</span>
-                <button className="btn btn-sec btn-petit" onClick={sortir}>Déconnexion</button>
+                <span className="compte-nom"><Icone nom="utilisateur" taille={18} /> {utilisateur.pseudo}<small>{utilisateur.role}</small></span>
+                <button className="btn btn-sec btn-petit" onClick={sortir}>Quitter</button>
               </>
             ) : (
               <NavLink to="/connexion" className="btn btn-petit">Connexion</NavLink>
@@ -47,7 +52,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="conteneur">
+      <main className="conteneur" id="contenu">
         <Routes>
           <Route path="/" element={<Reconnaitre />} />
           <Route path="/dictionnaire" element={<Dictionnaire />} />
