@@ -67,8 +67,8 @@ export default function App() {
 
       <footer className="pied">
         <div className="conteneur petit muet">
-          SIGNLangage reconnaît un petit vocabulaire de signes isolés de la langue des signes américaine (ASL). Ce n'est pas la langue des signes
-          marocaine. Les résultats sont indicatifs. Projet de fin d'année, EMSI Casablanca.
+          SIGNLangage reconnaît des signes isolés de la langue des signes américaine (ASL), selon le modèle entraîné.
+          Ce n'est pas la langue des signes marocaine. Les résultats sont indicatifs. Projet de fin d'année, EMSI Casablanca.
         </div>
       </footer>
     </>

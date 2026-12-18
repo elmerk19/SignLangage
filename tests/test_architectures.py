@@ -8,7 +8,7 @@ from entrainer_gru import Normaliseur, construire_modele, predire
 def test_trois_architectures_meme_sortie():
     x = np.random.default_rng(0).normal(size=(6, 32, 149)).astype(np.float32)
     norm = Normaliseur(x)
-    for arch in ("gru", "cnn1d", "transformer"):
+    for arch in ("gru", "cnn1d", "transformer", "cnn_gru"):
         m = construire_modele(arch, 149, 16, 5, 1, 0.3, False)
         assert predire(m, x, norm).shape == (6, 5), arch
 

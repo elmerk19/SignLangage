@@ -82,16 +82,16 @@ export default function Reconnaitre() {
     <>
     <section className="hero">
       <h1>Fais un signe, SIGNLangage te dit lequel</h1>
-      <p className="lead">Filme ou envoie un seul signe de la langue des signes américaine. Le modèle propose les mots les plus probables, et te prévient quand il hésite.</p>
+      <p className="lead">La caméra reste ouverte : le modèle propose un mot en continu. Tu peux aussi enregistrer un clip ou envoyer une vidéo.</p>
       <ol className="etapes" aria-label="Les trois étapes">
-        <li><Icone nom="camera" taille={18} /> Filme ou envoie</li>
-        <li><Icone nom="main" taille={18} /> Le modèle analyse</li>
+        <li><Icone nom="camera" taille={18} /> Caméra ou fichier</li>
+        <li><Icone nom="main" taille={18} /> Analyse en continu ou à l'envoi</li>
         <li><Icone nom="ok" taille={18} /> Tu vois le résultat</li>
       </ol>
     </section>
     <div className="grille-2">
       <section>
-        <ChoixVideo onFichier={envoyer} occupe={occupe} libelle="Reconnaître" />
+        <ChoixVideo onFichier={envoyer} occupe={occupe} libelle="Reconnaître" onDirect={(r) => { setErreur(null); setRes(r); }} />
         <Erreur erreur={erreur} />
         {res && <ResultatReconnaissance res={res} />}
       </section>

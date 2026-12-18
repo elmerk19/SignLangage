@@ -27,6 +27,26 @@ def test_dtw_identique_nul_et_decalage_plus_proche_que_different():
     assert dtw(base, autre) == pytest.approx(dtw(autre, base))
 
 
+def test_charger_mots_zero_prend_tout(tmp_path):
+    import csv
+
+    from entrainer_svm import charger
+
+    racine = tmp_path / "WLASL"
+    (racine / "keypoints").mkdir(parents=True)
+    np.save(racine / "keypoints" / "a.npy", np.zeros((32, 149), np.float32))
+    np.save(racine / "keypoints" / "b.npy", np.zeros((32, 149), np.float32))
+    np.save(racine / "keypoints" / "c.npy", np.zeros((32, 149), np.float32))
+    with open(racine / "labels.csv", "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=["video", "mot", "tags", "chemin"])
+        w.writeheader()
+        w.writerow({"video": "a", "mot": "hello", "tags": "", "chemin": "a.mp4"})
+        w.writerow({"video": "b", "mot": "hello", "tags": "", "chemin": "b.mp4"})
+        w.writerow({"video": "c", "mot": "world", "tags": "", "chemin": "c.mp4"})
+    _, mots = charger(racine, 0, 1)
+    assert set(mots) == {"hello", "world"}
+
+
 def test_decouper_garde_les_paragraphes():
     texte = "\n\n".join(f"Paragraphe numéro {i}. " + "mot " * 30 for i in range(8))
     morceaux = decouper(texte, taille=300)

@@ -24,8 +24,10 @@ pyjwt>=2.8
 pytest>=8.0
 httpx>=0.27
 
-# Facultatif (décommenter si besoin)
+# RAG vectoriel (embeddings + index)
+sentence-transformers>=3.0
+faiss-cpu>=1.8
+pypdf>=4.0
+
+# Facultatif
 # xgboost>=2.0                 # modèle XGBoost dans comparer_modeles.py
-# pypdf>=4.0                   # lire des PDF placés dans docs/ pour l'assistant
-# sentence-transformers>=3.0   # recherche multilingue du RAG (SIGNLANGAGE_EMBED=multilingue)
-# faiss-cpu>=1.8               # index FAISS pour le RAG multilingue

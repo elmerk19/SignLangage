@@ -62,14 +62,17 @@ def caracteristiques(seq: np.ndarray, segments: int = 8) -> np.ndarray:
 
 
 def charger(racine: Path, nb_mots: int, min_videos: int, dossier_kp: str = "keypoints"):
+    """nb_mots <= 0 : tous les mots qui ont au moins min_videos exemples (WLASL ~2000)."""
     with open(racine / "labels.csv", encoding="utf-8") as f:
         lignes = [r for r in csv.DictReader(f) if (racine / dossier_kp / f"{r['video']}.npy").exists()]
     compte = Counter(r["mot"] for r in lignes)
-    mots = [m for m, n in compte.most_common() if n >= min_videos][:nb_mots]
+    mots = [m for m, n in compte.most_common() if n >= min_videos]
+    if nb_mots > 0:
+        mots = mots[:nb_mots]
     garde = set(mots)
     lignes = [r for r in lignes if r["mot"] in garde]
     print(f"{len(lignes)} vidéos avec points clés, {len(mots)} mots retenus (>= {min_videos} vidéos chacun).")
-    if len(mots) < nb_mots:
+    if nb_mots > 0 and len(mots) < nb_mots:
         print(f"Attention : seulement {len(mots)} mots disponibles sur les {nb_mots} demandés.")
     return lignes, mots
 

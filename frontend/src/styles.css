@@ -219,3 +219,9 @@ tr:last-child td { border-bottom: 0; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Assistant : vidéos de référence sous la réponse */
+.signes-assistant { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0; }
+.signes-assistant figure { margin: 0; flex: 1 1 240px; max-width: 320px; }
+.signes-assistant figcaption { margin-bottom: 6px; font-size: .9rem; }
+.signes-assistant video { width: 100%; border-radius: 10px; margin-bottom: 6px; }

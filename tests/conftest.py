@@ -88,7 +88,8 @@ def client(donnees, tmp_path, monkeypatch):
     for nom, val in {"MODELE": donnees / "modele_gru.pt", "DICT": donnees / "dictionnaire.csv", "FICHES": donnees / "fiches.csv",
                      "WLASL": donnees / "WLASL", "DOCS": donnees / "docs", "BASE": tmp_path / "test.db",
                      "DOSSIER_CONTRIB": tmp_path / "contrib", "SIMULE": "1", "SECRET": "secret-de-test-assez-long-pour-hs256-0123456789",
-                     "RAG_SEUIL_FICHIER": tmp_path / "aucun.json", "LLM": "aucun", "EMBED": "tfidf"}.items():
+                     "RAG_SEUIL_FICHIER": tmp_path / "aucun.json", "LLM": "aucun", "EMBED": "tfidf",
+                     "RAG_INDEX": tmp_path / "rag_index"}.items():
         monkeypatch.setenv("SIGNLANGAGE_" + nom, str(val))
     monkeypatch.chdir(tmp_path)
     import api

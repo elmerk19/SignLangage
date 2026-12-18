@@ -22,6 +22,9 @@ keypoints/
 *.pth
 *.zip
 
+# --- Index RAG (embeddings) ---
+rag_index/
+
 # --- Python ---
 .venv/
 venv/

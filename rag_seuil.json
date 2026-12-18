@@ -1,10 +1,10 @@
 {
-  "backend": "tfidf",
-  "seuil": 0.24,
-  "recall_at_1": 0.9435,
-  "recall_at_3": 0.9856,
-  "reponses_correctes": 0.8693,
-  "faux_refus": 0.0925,
-  "abstention_hors_sujet": 0.6585,
+  "backend": "multilingue",
+  "seuil": 0.48,
+  "recall_at_1": 0.5817,
+  "recall_at_3": 0.6842,
+  "reponses_correctes": 0.5651,
+  "faux_refus": 0.0432,
+  "abstention_hors_sujet": 0.8049,
   "questions": 1846
 }

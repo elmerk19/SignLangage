@@ -73,7 +73,7 @@ def main():
     p.add_argument("--docs", default="docs")
     p.add_argument("--questions", default="questions_rag.csv")
     p.add_argument("--manuelles", default="questions_rag_manuelles.csv", help="questions écrites à la main (ajoutées si le fichier existe)")
-    p.add_argument("--embed", default="tfidf", help="tfidf ou multilingue")
+    p.add_argument("--embed", default="embeddings", help="embeddings (RAG vectoriel) ou tfidf")
     p.add_argument("--max-par-fiche", type=int, default=3)
     p.add_argument("--rejet-faux-refus", type=float, default=0.10, help="part maximale de faux refus tolérée")
     p.add_argument("--graine", type=int, default=0)

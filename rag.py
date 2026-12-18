@@ -1,12 +1,15 @@
 """SIGNLangage : assistant documentaire (RAG) avec citations, abstention et LLM optionnel.
 
-Chaîne : fiches du dictionnaire + documents (docs/*.md, *.txt, *.pdf) -> passages -> recherche des plus proches
+Chaîne : fiches du dictionnaire + documents (docs/*.md, *.txt, *.pdf) -> passages -> embeddings
+         -> recherche des plus proches (FAISS ou cosinus). TF-IDF seulement si EMBED=tfidf.
          -> si rien d'assez proche : « je ne sais pas » (le LLM n'est même pas appelé)
          -> sinon réponse construite à partir des passages, avec leurs sources.
 
 Réglages (variables d'environnement SIGNLANGAGE_<NOM>) :
-    EMBED         tfidf (défaut, sans téléchargement) | multilingue (sentence-transformers, + FAISS si installé)
+    EMBED         embeddings (défaut : sentence-transformers + index vectoriel + rerank lexical)
+                  | tfidf (sans téléchargement, tests) | multilingue (alias de embeddings)
     EMBED_MODELE  modèle sentence-transformers (défaut : paraphrase-multilingual-MiniLM-L12-v2)
+    RAG_INDEX     dossier de cache de l'index (défaut : rag_index)
     LLM           aucun (défaut) | ollama | groq
     OLLAMA_URL    http://localhost:11434      OLLAMA_MODELE   llama3.2:3b
     GROQ_CLE      clé API Groq (ou GROQ_API_KEY)   GROQ_MODELE   llama-3.1-8b-instant (à adapter si Groq change ses modèles)
@@ -15,6 +18,7 @@ Réglages (variables d'environnement SIGNLANGAGE_<NOM>) :
     DOCS          dossier des documents (défaut : docs)
 Le LLM ne reçoit que du texte (la question et les passages), jamais de vidéo.
 """
+import hashlib
 import json
 import os
 import re
@@ -44,8 +48,8 @@ def _normaliser(t: str) -> list:
     return [m for m in t.split() if m not in MOTS_VIDES and len(m) > 1]
 
 
-def decouper(texte: str, taille: int = 700) -> list:
-    """Découpe un texte en passages d'environ `taille` caractères, en gardant les paragraphes entiers."""
+def decouper(texte: str, taille: int = 700, recouvrement: int = 140) -> list:
+    """Découpe un texte en passages avec recouvrement, en gardant les paragraphes entiers."""
     morceaux, courant = [], ""
     for para in re.split(r"\n\s*\n", texte):
         para = para.strip()
@@ -53,13 +57,15 @@ def decouper(texte: str, taille: int = 700) -> list:
             continue
         if courant and len(courant) + len(para) > taille:
             morceaux.append(courant)
-            courant = ""
-        courant = (courant + "\n" + para).strip()
-        while len(courant) > 1.5 * taille:  # paragraphe très long : coupe sur une fin de phrase
+            courant = courant[-recouvrement:].lstrip() if recouvrement and len(courant) > recouvrement else ""
+        courant = (courant + "\n" + para).strip() if courant else para
+        while len(courant) > 1.5 * taille:
             coupe = courant.rfind(". ", 0, taille)
             coupe = coupe + 1 if coupe > 0 else taille
             morceaux.append(courant[:coupe].strip())
-            courant = courant[coupe:].strip()
+            courant = courant[max(0, coupe - recouvrement):].strip() if recouvrement else courant[coupe:].strip()
+            if len(courant) <= recouvrement:
+                break
     if courant:
         morceaux.append(courant)
     return morceaux
@@ -80,7 +86,8 @@ class Assistant:
     def __init__(self, dossier_docs=None):
         self.dossier_docs = Path(dossier_docs or reglage("DOCS", "docs"))
         self.llm = (reglage("LLM", "aucun") or "aucun").lower()
-        self.backend_demande = (reglage("EMBED", "tfidf") or "tfidf").lower()
+        self.backend_demande = (reglage("EMBED", "embeddings") or "embeddings").lower()
+        self.dossier_index = Path(reglage("RAG_INDEX", "rag_index"))
         self.backend = "tfidf"
         self.info_backend = ""
         self._seuil_force = reglage("RAG_SEUIL")
@@ -114,6 +121,26 @@ class Assistant:
                         sortie.append({"id": f"doc:{f.stem}#{i}", "titre": f.name, "texte": morceau, "type": "doc"})
         return sortie
 
+    def _empreinte(self, textes: list) -> str:
+        h = hashlib.sha256()
+        for t in textes:
+            h.update(t.encode("utf-8", errors="ignore"))
+            h.update(b"\0")
+        return h.hexdigest()[:16]
+
+    def _indexer_tfidf(self, textes: list):
+        from sklearn.feature_extraction.text import TfidfVectorizer
+
+        self._vecteur_mots = TfidfVectorizer(tokenizer=_normaliser, token_pattern=None, lowercase=False, sublinear_tf=True)
+        self._vecteur_car = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), sublinear_tf=True, strip_accents="unicode")
+        self._mat_mots = self._vecteur_mots.fit_transform(textes)
+        self._mat_car = self._vecteur_car.fit_transform(textes)
+
+    def _scores_tfidf(self, question: str) -> np.ndarray:
+        sm = (self._mat_mots @ self._vecteur_mots.transform([question]).T).toarray().ravel()
+        sc = (self._mat_car @ self._vecteur_car.transform([question]).T).toarray().ravel()
+        return 0.6 * sm + 0.4 * sc
+
     def reconstruire(self):
         self.passages = self._passages_fiches() + self._passages_documents()
         textes = [p["texte"] for p in self.passages]
@@ -122,31 +149,36 @@ class Assistant:
         self._index = self._modele_emb = self._mat_emb = None
         if not textes:
             return
-        if self.backend_demande.startswith("multi") or self.backend_demande == "embeddings":
+        dense = self.backend_demande.startswith("multi") or self.backend_demande in ("embeddings", "dense", "faiss")
+        if dense:
             try:
                 from sentence_transformers import SentenceTransformer
 
                 nom = reglage("EMBED_MODELE", "paraphrase-multilingual-MiniLM-L12-v2")
                 self._modele_emb = SentenceTransformer(nom)
-                self._mat_emb = np.asarray(self._modele_emb.encode(textes, normalize_embeddings=True), dtype="float32")
-                self.backend, self.info_backend = "multilingue", f"embeddings {nom}"
+                self.dossier_index.mkdir(parents=True, exist_ok=True)
+                cache = self.dossier_index / f"emb_{self._empreinte(textes)}.npy"
+                if cache.exists():
+                    self._mat_emb = np.load(cache)
+                else:
+                    self._mat_emb = np.asarray(self._modele_emb.encode(textes, normalize_embeddings=True), dtype="float32")
+                    np.save(cache, self._mat_emb)
+                    for ancien in self.dossier_index.glob("emb_*.npy"):
+                        if ancien != cache:
+                            ancien.unlink(missing_ok=True)
+                self.backend, self.info_backend = "multilingue", f"RAG vectoriel ({nom})"
                 try:
                     import faiss
 
                     self._index = faiss.IndexFlatIP(self._mat_emb.shape[1])
-                    self._index.add(self._mat_emb)
+                    self._index.add(np.ascontiguousarray(self._mat_emb))
                     self.info_backend += " + FAISS"
                 except ImportError:
-                    self.info_backend += " (recherche numpy : FAISS non installé)"
+                    self.info_backend += " + similarité cosinus"
                 return
-            except Exception as e:  # modèle non installé / non téléchargé : on retombe sur TF-IDF
+            except Exception as e:
                 self.info_backend = f"TF-IDF (embeddings indisponibles : {type(e).__name__})"
-        from sklearn.feature_extraction.text import TfidfVectorizer
-
-        self._vecteur_mots = TfidfVectorizer(tokenizer=_normaliser, token_pattern=None, lowercase=False, sublinear_tf=True)
-        self._vecteur_car = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), sublinear_tf=True, strip_accents="unicode")
-        self._mat_mots = self._vecteur_mots.fit_transform(textes)
-        self._mat_car = self._vecteur_car.fit_transform(textes)
+        self._indexer_tfidf(textes)
 
     # ------------------------------------------------------------------ recherche
     @property
@@ -161,27 +193,46 @@ class Assistant:
                     return float(d["seuil"])
             except (ValueError, KeyError):
                 pass
-        return 0.45 if self.backend == "multilingue" else 0.20  # valeurs de départ, à calibrer avec evaluer_rag.py
+        return 0.32 if self.backend == "multilingue" else 0.20  # similarité cosinus, à calibrer avec evaluer_rag.py
 
     def scores(self, question: str) -> np.ndarray:
         if not self.passages:
             return np.zeros(0)
-        if self.backend == "multilingue":
-            q = np.asarray(self._modele_emb.encode([question], normalize_embeddings=True), dtype="float32")
-            if self._index is not None:
-                s, i = self._index.search(q, len(self.passages))
-                sortie = np.zeros(len(self.passages))
-                sortie[i[0]] = s[0]
-                return sortie
-            return (self._mat_emb @ q[0]).astype(float)
-        sm = (self._mat_mots @ self._vecteur_mots.transform([question]).T).toarray().ravel()
-        sc = (self._mat_car @ self._vecteur_car.transform([question]).T).toarray().ravel()
-        return 0.6 * sm + 0.4 * sc
+        if self.backend != "multilingue" or self._mat_emb is None:
+            return self._scores_tfidf(question) if self._mat_mots is not None else np.zeros(len(self.passages))
+        q = np.asarray(self._modele_emb.encode([question], normalize_embeddings=True), dtype="float32")
+        if self._index is not None:
+            s, i = self._index.search(q, len(self.passages))
+            dense = np.zeros(len(self.passages), dtype=np.float32)
+            dense[i[0]] = s[0]
+            return dense
+        return (self._mat_emb @ q[0]).astype(np.float32)
 
     def chercher(self, question: str, k: int = 3) -> list:
         s = self.scores(question)
-        ordre = np.argsort(-s)[:k]
+        k = min(k, len(s))
+        if self.backend == "multilingue" and k > 1:
+            ordre = self._mmr(s, k)
+        else:
+            ordre = np.argsort(-s)[:k]
         return [{**self.passages[i], "score": round(float(s[i]), 4)} for i in ordre]
+
+    def _mmr(self, scores: np.ndarray, k: int, lambda_=0.7) -> list:
+        """Maximal Marginal Relevance : les k passages utiles sans trop de doublons."""
+        candidats = list(np.argsort(-scores)[: min(24, len(scores))])
+        choisis = [candidats.pop(0)]
+        while candidats and len(choisis) < k:
+            meilleur, note = candidats[0], -1e9
+            for i in candidats:
+                redondance = 0.0
+                if self._mat_emb is not None:
+                    redondance = max(float(self._mat_emb[i] @ self._mat_emb[j]) for j in choisis)
+                mmr = lambda_ * float(scores[i]) - (1 - lambda_) * redondance
+                if mmr > note:
+                    meilleur, note = i, mmr
+            choisis.append(meilleur)
+            candidats.remove(meilleur)
+        return choisis
 
     # ------------------------------------------------------------------ réponse
     @staticmethod

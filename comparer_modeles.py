@@ -34,11 +34,11 @@ import torch
 from sklearn.ensemble import RandomForestClassifier
 from torch import nn
 
-from entrainer_gru import ModeleCNN1D, ModeleGRU, ModeleTransformer, entrainer, metriques, predire
+from entrainer_gru import ModeleCNN1D, ModeleCNNGRU, ModeleGRU, ModeleTransformer, entrainer, metriques, predire
 from entrainer_svm import caracteristiques, charger, creer_modele, remplir_manquants, repartir
 
-TOUS = ["svm", "rf", "xgboost", "gru", "cnn1d", "transformer"]
-PAR_DEFAUT = ["svm", "rf", "gru", "cnn1d", "transformer"]
+TOUS = ["svm", "rf", "xgboost", "gru", "cnn1d", "transformer", "cnn_gru"]
+PAR_DEFAUT = ["svm", "rf", "gru", "cnn1d", "transformer", "cnn_gru"]
 
 
 # ----------------------------------------------------------------------------
@@ -107,6 +107,7 @@ def lancer(nom, ctx):
         "gru": None,
         "cnn1d": lambda e, k: ModeleCNN1D(e, a.cachee, k, a.dropout),
         "transformer": lambda e, k: ModeleTransformer(e, a.cachee, k, a.dropout),
+        "cnn_gru": lambda e, k: ModeleCNNGRU(e, a.cachee, k, a.dropout),
     }
     modele, norm, hist = entrainer(Xtr, ytr, Xva, yva, K, a, g, verbeux=a.verbeux, fabrique=fabriques[nom])
     duree = time.time() - t0
@@ -208,7 +209,7 @@ def graphique(chemin, lignes, K):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--dossier", default="WLASL")
-    p.add_argument("--mots", type=int, default=30)
+    p.add_argument("--mots", type=int, default=30, help="0 = tous les mots avec assez de vidéos")
     p.add_argument("--min-videos", type=int, default=6)
     p.add_argument("--graine", type=int, default=0)
     p.add_argument("--repetitions", type=int, default=1, help="répète avec des graines différentes (moyenne ± écart-type)")

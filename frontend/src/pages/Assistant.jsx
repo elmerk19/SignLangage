@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api } from "../api.js";
-import { Erreur } from "../components/Commun.jsx";
+import { Erreur, Video } from "../components/Commun.jsx";
 
 const EXEMPLES = [
   "Comment dit-on « oui » en langue des signes ?",
@@ -48,6 +48,16 @@ export default function Assistant() {
         <article key={i} className={"echange" + (x.res.abstention ? " abst" : "")}>
           <p className="question">{x.q}</p>
           <p className="reponse">{x.res.reponse}</p>
+          {x.res.signes && x.res.signes.length > 0 && (
+            <div className="signes-assistant">
+              {x.res.signes.map((s) => (
+                <figure key={s.mot_en}>
+                  <figcaption><strong>{s.titre}</strong></figcaption>
+                  {s.videos.map((v) => <Video key={v} chemin={v} />)}
+                </figure>
+              ))}
+            </div>
+          )}
           {x.res.avertissement && <p className="alerte alerte-orange petit">{x.res.avertissement}</p>}
           {!x.res.abstention && x.res.sources.length > 0 && (
             <details open={i === 0}>

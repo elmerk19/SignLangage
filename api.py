@@ -17,16 +17,19 @@ Réglages (variables d'environnement SIGNLANGAGE_<NOM> ; les anciens SIGNLETTER_
     LLM      aucun | ollama | groq  (voir rag.py)        EMBED   tfidf | multilingue
     SECRET   clé de signature des jetons de connexion (sinon générée dans .secret_signlangage)
     CORS     origines autorisées, séparées par des virgules (défaut : localhost 5173 et 3000)
+    EMBED    embeddings (RAG vectoriel, défaut) | tfidf
 Exemple PowerShell :  $env:SIGNLANGAGE_MODELE = "WLASL\\resultats_gru_100mots_remplir\\modele_gru.pt"
 
 Modules : comptes (/auth, /moi), reconnaissance (/reconnaitre, /historique), dictionnaire (/signes, /videos),
           apprentissage (/lecons, /quiz, /revision, /progression, /exercice), assistant (/assistant),
           contributions (/contributions), administration (/admin/...).
 """
+import asyncio
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -47,7 +50,8 @@ async def demarrage(app):
     from coach import Coach
     from reconnaissance import Reconnaisseur
 
-    chemin_modele = reglage("MODELE", "WLASL/resultats_gru_30mots_remplir_cnn1d/modele_gru.pt")
+    complet = Path("WLASL/modele_complet.pt")
+    chemin_modele = reglage("MODELE") or (str(complet) if complet.exists() else "WLASL/resultats_gru_30mots_remplir_cnn1d/modele_gru.pt")
     if not Path(chemin_modele).exists():
         raise RuntimeError(f"Modèle introuvable : {chemin_modele}. Entraîne-le avec entrainer_gru.py "
                            "ou règle SIGNLANGAGE_MODELE.")
@@ -110,6 +114,48 @@ def reconnaitre(video: UploadFile = File(...), u=Depends(utilisateur_courant)):
     return res
 
 
+@app.websocket("/reconnaitre/direct")
+async def reconnaitre_direct(ws: WebSocket):
+    """Flux webcam : le client envoie des images JPEG, le serveur répond avec le mot le plus probable.
+
+    Fenêtre glissante de 32 trames. Aucune image n'est enregistrée. L'historique n'est pas alimenté
+    (trop de prédictions) : utilise /reconnaitre pour une analyse à garder."""
+    await ws.accept()
+    rec = etat["reconnaisseur"]
+    tampon = rec.nouveau_tampon()
+    dernier = 0.0
+
+    def etape(data, maintenant_ts, depuis):
+        from extraire_keypoints import image_depuis_octets
+
+        frame = image_depuis_octets(data)
+        rec.ajouter_direct(tampon, frame)
+        if not tampon.pret() or maintenant_ts - depuis < 0.28:
+            return None
+        res = ajouter_statut(rec.depuis_sequence(tampon.sequence()))
+        res.pop("_sequence", None)
+        return res
+
+    try:
+        while True:
+            msg = await ws.receive()
+            if msg.get("type") == "websocket.disconnect":
+                break
+            data = msg.get("bytes")
+            if not data:
+                continue
+            try:
+                res = await asyncio.to_thread(etape, data, time.time(), dernier)
+            except ValueError:
+                await ws.send_json({"erreur": "image illisible"})
+                continue
+            if res is not None:
+                await ws.send_json(res)
+                dernier = time.time()
+    except WebSocketDisconnect:
+        return
+
+
 @app.get("/historique", tags=["reconnaissance"])
 def historique(limite: int = 20, tous: bool = False, u=Depends(exiger())):
     """Ton historique. Un admin peut voir celui de tous avec ?tous=true (visiteurs inclus)."""
@@ -144,6 +190,18 @@ def assistant(d: Question, u=Depends(utilisateur_courant)):
     if len(d.question) > 500:
         raise HTTPException(422, "Question trop longue (500 caractères maximum).")
     res = etat["assistant"].repondre(d.question)
+    # vidéos de référence des signes cités dans les sources (2 signes au plus, 2 vidéos par signe)
+    res["signes"] = []
+    if not res["abstention"]:
+        with connexion() as c:
+            for s in res["sources"]:
+                if not s["id"].startswith("fiche:") or len(res["signes"]) >= 2:
+                    continue
+                mot = s["id"][len("fiche:"):]
+                vids = ["/videos/" + r["video"] for r in c.execute(
+                    "SELECT video FROM signe_videos WHERE mot_en = ? ORDER BY video LIMIT 2", (mot,))]
+                if vids:
+                    res["signes"].append({"mot_en": mot, "titre": s["titre"], "videos": vids})
     with connexion() as c:
         c.execute("""INSERT INTO questions_assistant (user_id, date, question, abstention, sources, llm, fidele)
                      VALUES (?,?,?,?,?,?,?)""",

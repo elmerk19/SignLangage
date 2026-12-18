@@ -64,6 +64,20 @@ def test_visiteur_non_identifiable_dans_historique(client, envoyer, utilisateur)
     assert len(lignes) == 1 and lignes[0]["user_id"] is None and lignes[0]["fichier"] is None
 
 
+def test_reconnaissance_en_direct(client):
+    import cv2
+    import numpy as np
+
+    ok, buf = cv2.imencode(".jpg", np.zeros((72, 96, 3), dtype=np.uint8))
+    assert ok
+    jpeg = buf.tobytes()
+    with client.websocket_connect("/reconnaitre/direct") as ws:
+        for _ in range(16):
+            ws.send_bytes(jpeg)
+        recu = ws.receive_json()
+        assert "predictions" in recu and recu["statut"] in ("reconnu", "incertain", "video_inexploitable")
+
+
 def test_documentation_openapi(client):
     r = client.get("/openapi.json")
     assert r.status_code == 200 and r.json()["info"]["title"] == "SIGNLangage"

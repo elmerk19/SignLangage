@@ -130,6 +130,15 @@ def creer_detecteur(opts: dict, video: bool = False):
 # --------------------------------------------------------------------------
 # Traitement d'une vidéo
 # --------------------------------------------------------------------------
+def image_depuis_octets(data: bytes):
+    """Décode une image JPEG/PNG envoyée par le navigateur (reconnaissance en direct)."""
+    arr = np.frombuffer(data, dtype=np.uint8)
+    img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+    if img is None:
+        raise ValueError("image illisible")
+    return img
+
+
 def lire_images(chemin: Path, n: int):
     """Lit la vidéo et retourne n images réparties sur toute la durée (avec répétition si courte)."""
     cap = cv2.VideoCapture(str(chemin))
